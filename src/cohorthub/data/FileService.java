@@ -7,8 +7,10 @@ import cohorthub.model.Status;
 
 import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
@@ -25,6 +27,7 @@ import java.time.format.DateTimeParseException;
  *   assignments.csv  id;course;title;yyyy-MM-dd HH:mm;STATUS
  *
  * A bad line does not stop reading: it is skipped and the reason is added to the report.
+ * Uses only plain java.io streams, so the same class works in the desktop app and the Android app.
  */
 public class FileService {
 
@@ -56,7 +59,7 @@ public class FileService {
 
     /** Writes one JSON file the Cohort Hub website can import. */
     public void exportJson(File file, DataStore store) throws DataException {
-        try (PrintWriter out = new PrintWriter(new FileWriter(file, StandardCharsets.UTF_8))) {
+        try (PrintWriter out = new PrintWriter(new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8))) {
             out.println("{");
             out.println("  \"source\": \"Cohort Hub Desktop\",");
             out.println("  \"exported\": \"" + LocalDateTime.now().format(Assignment.FORMAT) + "\",");
@@ -135,7 +138,7 @@ public class FileService {
     }
 
     private String[] readLines(File file) throws DataException {
-        try (BufferedReader in = new BufferedReader(new FileReader(file, StandardCharsets.UTF_8))) {
+        try (BufferedReader in = new BufferedReader(new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
             String[] lines = new String[16];
             int n = 0;
             String line;
@@ -201,7 +204,7 @@ public class FileService {
 
     private void writeCsv(File file, String header, ItemArray<? extends CohortItem> list)
             throws DataException {
-        try (PrintWriter out = new PrintWriter(new FileWriter(file, StandardCharsets.UTF_8))) {
+        try (PrintWriter out = new PrintWriter(new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8))) {
             out.println(header);
             for (int i = 0; i < list.size(); i++) {
                 out.println(list.get(i).toCsv());

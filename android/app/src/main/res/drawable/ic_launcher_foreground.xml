@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "CH" drawn as simple shapes (the app logo), centred in the 108dp adaptive-icon area. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- C -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M48,40 L48,46 L40,46 Q37,46 37,49 L37,59 Q37,62 40,62 L48,62 L48,68 L39,68 Q31,68 31,60 L31,48 Q31,40 39,40 Z" />
+    <!-- H -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M53,40 L59,40 L59,51 L70,51 L70,40 L76,40 L76,68 L70,68 L70,57 L59,57 L59,68 L53,68 Z" />
+</vector>

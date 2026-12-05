@@ -1,6 +1,6 @@
 # Cohort Hub Desktop
 
-A Java desktop app for managing the PSe-6 class timetable and deadlines. It is the admin side of **[Cohort Hub](https://cohorthub.rachitmudaliar.dev)**, the website my group uses to see today's classes, rooms and upcoming assignments.
+A Java app for managing the PSe-6 class timetable and deadlines, for **Mac, Windows and Android**. It is the admin side of **[Cohort Hub](https://cohorthub.rachitmudaliar.dev)**, the website my group uses to see today's classes, rooms and upcoming assignments.
 
 The website is for reading. This app is where the data is kept up to date: add or change a class, add a deadline, mark work as submitted, then export everything for the website.
 
@@ -32,6 +32,15 @@ Download the installer for your computer from **[cohorthub.rachitmudaliar.dev/do
 The app is not signed with a paid certificate yet, so the first start needs one extra click:
 - **Mac:** right-click the app → Open → Open
 - **Windows:** "Windows protected your PC" → More info → Run anyway
+
+## Android
+
+The Android app (in `android/`) is written in Java too and reuses the same `model` and `data` classes as the desktop app, copied in at build time; only the screens are Android-specific (Material Design, bottom navigation, Canvas-drawn charts). It works offline and saves every change at once. Android 8.0 or newer.
+
+```sh
+cd android && ./gradlew assembleRelease          # needs the Android SDK
+cd android && ./gradlew testReleaseUnitTest      # opens every page in Robolectric and saves screenshots
+```
 
 ## Run from source
 

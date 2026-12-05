@@ -7,3 +7,10 @@ out/
 .vscode/
 # downloaded by build.sh / GitHub Actions
 resources/fonts/*.ttf
+# Android
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+*.jks
+*.keystore

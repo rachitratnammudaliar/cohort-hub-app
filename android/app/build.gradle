@@ -1,0 +1,84 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The version number comes from the VERSION file at the top of the repository (same as the desktop app).
+def appVersion = rootProject.file('../VERSION').text.trim()
+def parts = appVersion.tokenize('.').collect { it as int }
+
+// The record classes and the file code are shared with the desktop app: they are copied in at build time.
+def sharedJava = layout.buildDirectory.dir('shared-java').get().asFile
+def sharedAssets = layout.buildDirectory.dir('shared-assets').get().asFile
+
+android {
+    namespace 'cohorthub.android'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'dev.rachitmudaliar.cohorthub'
+        minSdk 26
+        targetSdk 35
+        versionCode parts[0] * 10000 + parts[1] * 100 + parts[2]
+        versionName appVersion
+    }
+
+    // Release signing key: provided by GitHub Actions from repository secrets, never stored in the repository.
+    signingConfigs {
+        release {
+            if (System.getenv('ANDROID_KEYSTORE')) {
+                storeFile file(System.getenv('ANDROID_KEYSTORE'))
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig System.getenv('ANDROID_KEYSTORE') ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    testOptions {
+        unitTests.includeAndroidResources = true
+    }
+
+    sourceSets {
+        main {
+            java.srcDirs += sharedJava
+            assets.srcDirs += sharedAssets
+        }
+    }
+}
+
+tasks.register('copySharedCode', Copy) {
+    from(rootProject.file('../src')) {
+        include 'cohorthub/model/**', 'cohorthub/data/**'
+    }
+    into sharedJava
+}
+tasks.register('copySharedData', Copy) {
+    from(rootProject.file('../data')) {
+        include 'lectures.csv', 'assignments.csv'
+    }
+    into new File(sharedAssets, 'defaults')
+}
+preBuild.dependsOn copySharedCode, copySharedData
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'com.google.android.material:material:1.12.0'
+    implementation 'androidx.recyclerview:recyclerview:1.3.2'
+    implementation 'androidx.fragment:fragment:1.8.5'
+
+    // Tests run the real app in a simulated Android (Robolectric) and save screenshots of every page.
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+}

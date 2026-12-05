@@ -1,5 +1,5 @@
-# Builds the macOS installer (.dmg) and the Windows installer (.exe) on GitHub's
-# Mac and Windows machines, then attaches both to a GitHub Release.
+# Builds the macOS installer (.dmg), the Windows installer (.exe) and the Android app (.apk)
+# on GitHub's machines, then attaches them to a GitHub Release.
 #
 # Runs on every push to main. The version number is in the VERSION file:
 # change it (e.g. to 1.1.0) to publish a new release; the same number updates the current release.
@@ -115,6 +115,49 @@ jobs:
           name: installer-${{ matrix.name }}
           path: out/CohortHubDesktop-*
 
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Use the release signing key (from repository secrets, if added)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "ANDROID_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "Signing with the release key."
+          else
+            echo "::warning::No release key in the repository secrets yet. The APK is signed with a temporary key; add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS so phones can update without reinstalling."
+          fi
+
+      - name: Test (runs the app in Robolectric and saves screenshots) and build the APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon testReleaseUnitTest assembleRelease
+          mkdir -p ../out
+          cp app/build/outputs/apk/release/app-release.apk ../out/CohortHub-android.apk
+          cp app/build/screenshots/*.png ../out/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-android
+          path: out/*
+
   screenshots:
     runs-on: ubuntu-latest
     steps:
@@ -141,7 +184,7 @@ jobs:
           path: out/*.png
 
   release:
-    needs: [build, screenshots]
+    needs: [build, android, screenshots]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -167,9 +210,11 @@ jobs:
             **Download**
             - macOS (Apple silicon): `CohortHubDesktop-mac.dmg`
             - Windows 10/11: `CohortHubDesktop-windows.exe`
+            - Android 8.0 and newer: `CohortHub-android.apk`
 
-            Java is included, nothing else to install.
+            Nothing else to install.
 
             First start: the app is not signed with a paid certificate yet.
             - macOS: right-click the app → Open → Open.
             - Windows: "Windows protected your PC" → More info → Run anyway.
+            - Android: open the .apk and allow "Install unknown apps" for your browser when asked.
