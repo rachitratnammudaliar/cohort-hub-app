@@ -34,7 +34,7 @@ import java.time.LocalDateTime;
  */
 public class MainWindow extends JFrame {
 
-    public static final String VERSION = "1.1";
+    public static final String VERSION = "1.1.1";
     private static final String[] PAGES = {"Today", "Timetable", "Assignments", "Insights"};
     private static final Icons.Kind[] PAGE_ICONS = {
             Icons.Kind.TODAY, Icons.Kind.TIMETABLE, Icons.Kind.ASSIGNMENTS, Icons.Kind.CHARTS

@@ -1,3 +1,6 @@
+# The installers include only the parts of Java the app uses (java.base + java.desktop),
+# which halves their size.
+#
 # Builds the macOS installer (.dmg), the Windows installer (.exe) and the Android app (.apk)
 # on GitHub's machines, then attaches them to a GitHub Release.
 #
@@ -75,6 +78,8 @@ jobs:
             --name "Cohort Hub" \
             --app-version "$VERSION" \
             --input dist --main-jar CohortHubDesktop.jar --main-class cohorthub.Main \
+            --add-modules java.desktop \
+            --jlink-options "--strip-debug --no-man-pages --no-header-files --strip-native-commands" \
             --icon build/icons/CohortHub.icns \
             --vendor "Rachit Ratnam Mudaliar" \
             --description "Cohort Hub Desktop - PSe-6 timetable and deadlines" \
@@ -100,6 +105,8 @@ jobs:
             --name "Cohort Hub" \
             --app-version "$VERSION" \
             --input dist --main-jar CohortHubDesktop.jar --main-class cohorthub.Main \
+            --add-modules java.desktop \
+            --jlink-options "--strip-debug --no-man-pages --no-header-files --strip-native-commands" \
             --icon build/icons/CohortHub.ico \
             --vendor "Rachit Ratnam Mudaliar" \
             --description "Cohort Hub Desktop - PSe-6 timetable and deadlines" \
