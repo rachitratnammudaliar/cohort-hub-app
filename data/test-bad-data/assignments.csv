@@ -1,0 +1,5 @@
+id;course;title;due;status
+1;Programming Java;Individual project;2026-12-16 23:59;IN_PROGRESS
+2;Mathematics;Homework;16/12/2026;NOT_STARTED
+3;Data Management Technology;Report;2026-12-11 15:00;DONE
+4;;Missing course;2026-12-20 10:00;NOT_STARTED

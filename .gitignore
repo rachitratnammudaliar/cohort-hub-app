@@ -1,0 +1,9 @@
+build/
+dist/
+out/
+*.class
+.DS_Store
+.idea/
+.vscode/
+# downloaded by build.sh / GitHub Actions
+resources/fonts/*.ttf

@@ -1,0 +1,8 @@
+id;course;lecturer;day;start;end;room
+1;Mathematics;Zita Buzienė;WEDNESDAY;14:30;17:00;PR20 3-53
+two;Programming Java;Nerijus Aukštakalnis;WEDNESDAY;17:05;19:30;PR22A 4-408
+3;Professional English;Laimonas Adomavičius;SATURDAY;09:00;11:35;PR20 3-45
+4;Software Systems Engineering;Dalė Lukšaitė;MONDAY;15:15;12:40;PR20 3-2
+5;Algorithms and Data Structures;Dalė Lukšaitė;TUESDAY;9am;11:35;PR20 3-1
+6;Data Management Technology;Jūratė Lukšaitė;THURSDAY;11:45;14:20
+1;Mathematics;Zita Buzienė;FRIDAY;10:00;11:00;PR20 3-53

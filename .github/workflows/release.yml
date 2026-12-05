@@ -1,0 +1,172 @@
+# Builds the macOS installer (.dmg) and the Windows installer (.exe) on GitHub's
+# Mac and Windows machines, then attaches both to a GitHub Release.
+#
+# Runs on every push to main. The version number is in the VERSION file:
+# change it (e.g. to 1.1.0) to publish a new release; the same number updates the current release.
+# It can also be started by hand: Actions tab -> "Build installers" -> Run workflow.
+#
+# The download page links to:
+#   https://github.com/rachitratnammudaliar/cohort-hub-app/releases/latest/download/CohortHubDesktop-mac.dmg
+#   https://github.com/rachitratnammudaliar/cohort-hub-app/releases/latest/download/CohortHubDesktop-windows.exe
+
+name: Build installers
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["README.md", "LICENSE"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            name: mac
+          - os: windows-latest
+            name: windows
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Work out the version
+        run: |
+          echo "VERSION=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_ENV"
+
+      - name: Download the font (Fira Sans, SIL Open Font License)
+        run: |
+          for w in Regular Medium SemiBold Bold; do
+            curl -fsSL "https://raw.githubusercontent.com/google/fonts/main/ofl/firasans/FiraSans-$w.ttf" -o "resources/fonts/FiraSans-$w.ttf"
+          done
+
+      - name: Compile and test
+        run: |
+          mkdir -p build/classes/defaults build/classes/fonts build/tools dist
+          javac -encoding UTF-8 -d build/classes $(find src -name "*.java")
+          cp data/lectures.csv data/assignments.csv build/classes/defaults/
+          cp resources/fonts/* build/classes/fonts/
+          jar --create --file dist/CohortHubDesktop.jar --main-class cohorthub.Main -C build/classes .
+          java -cp build/classes cohorthub.SelfTest
+
+      - name: Draw the app icons
+        run: |
+          javac -cp build/classes -d build/tools packaging/MakeIcons.java
+          java -Djava.awt.headless=true -cp "build/classes${{ runner.os == 'Windows' && ';' || ':' }}build/tools" MakeIcons build/icons
+
+      - name: Build macOS installer (.dmg)
+        if: matrix.name == 'mac'
+        run: |
+          iconutil -c icns build/icons/icon.iconset -o build/icons/CohortHub.icns
+          jpackage --type dmg \
+            --name "Cohort Hub" \
+            --app-version "$VERSION" \
+            --input dist --main-jar CohortHubDesktop.jar --main-class cohorthub.Main \
+            --icon build/icons/CohortHub.icns \
+            --vendor "Rachit Ratnam Mudaliar" \
+            --description "Cohort Hub Desktop - PSe-6 timetable and deadlines" \
+            --copyright "2026 Rachit Ratnam Mudaliar" \
+            --mac-package-identifier dev.rachitmudaliar.cohorthub \
+            --mac-package-name "Cohort Hub" \
+            --dest out
+          mv out/*.dmg out/CohortHubDesktop-mac.dmg
+
+      - name: Install WiX (needed to build Windows installers)
+        if: matrix.name == 'windows'
+        run: |
+          choco install wixtoolset --version 3.14.1 -y --no-progress
+          echo "C:/Program Files (x86)/WiX Toolset v3.14/bin" >> "$GITHUB_PATH"
+
+      - name: Build Windows installer (.exe)
+        if: matrix.name == 'windows'
+        run: |
+          jpackage --type exe \
+            --name "Cohort Hub" \
+            --app-version "$VERSION" \
+            --input dist --main-jar CohortHubDesktop.jar --main-class cohorthub.Main \
+            --icon build/icons/CohortHub.ico \
+            --vendor "Rachit Ratnam Mudaliar" \
+            --description "Cohort Hub Desktop - PSe-6 timetable and deadlines" \
+            --copyright "2026 Rachit Ratnam Mudaliar" \
+            --win-menu --win-menu-group "Cohort Hub" --win-shortcut \
+            --win-per-user-install --win-dir-chooser \
+            --win-upgrade-uuid ba594aa8-0700-4606-a9ab-38e86cc3aecc \
+            --dest out
+          mv out/*.exe out/CohortHubDesktop-windows.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.name }}
+          path: out/CohortHubDesktop-*
+
+  screenshots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Take screenshots of every page
+        run: |
+          for w in Regular Medium SemiBold Bold; do
+            curl -fsSL "https://raw.githubusercontent.com/google/fonts/main/ofl/firasans/FiraSans-$w.ttf" -o "resources/fonts/FiraSans-$w.ttf"
+          done
+          mkdir -p build/classes/defaults build/classes/fonts build/tools
+          javac -encoding UTF-8 -d build/classes $(find src -name "*.java")
+          cp resources/fonts/* build/classes/fonts/
+          javac -cp build/classes -d build/tools tools/Screenshots.java packaging/MakeIcons.java
+          xvfb-run -a java -cp build/classes:build/tools Screenshots out
+          java -Djava.awt.headless=true -cp build/classes:build/tools MakeIcons build/icons
+          cp build/icons/icon-256.png out/app-icon.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: out/*.png
+
+  release:
+    needs: [build, screenshots]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+          merge-multiple: true
+
+      - name: Version
+        run: |
+          echo "VERSION=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_ENV"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          name: Cohort Hub Desktop ${{ env.VERSION }}
+          make_latest: true
+          files: installers/*
+          body: |
+            Desktop app for managing the PSe-6 timetable and deadlines. Admin side of https://cohorthub.rachitmudaliar.dev
+
+            **Download**
+            - macOS (Apple silicon): `CohortHubDesktop-mac.dmg`
+            - Windows 10/11: `CohortHubDesktop-windows.exe`
+
+            Java is included, nothing else to install.
+
+            First start: the app is not signed with a paid certificate yet.
+            - macOS: right-click the app → Open → Open.
+            - Windows: "Windows protected your PC" → More info → Run anyway.
